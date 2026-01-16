@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECG Digitizer - Convert ECG Images to Time-Series Data</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="40" height="40" rx="8" fill="#2563eb"/>
+                        <path d="M8 20h4l3-8 4 16 4-12 3 4h6" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <h1>ECG Digitizer</h1>
+                </div>
+                <p class="tagline">Convert ECG images to digital time-series data</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-container">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <h3>Drop ECG image here</h3>
+                        <p>or click to browse</p>
+                        <p class="upload-hint">Supports PNG, JPG, JPEG, BMP, TIFF (max 50MB)</p>
+                        <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.tiff,.gif" hidden>
+                    </div>
+
+                    <!-- Sample Images -->
+                    <div class="sample-section">
+                        <h4>Or try a sample image:</h4>
+                        <div class="sample-images" id="sampleImages">
+                            <div class="loading-samples">Loading samples...</div>
+                        </div>
+                    </div>
+
+                    <!-- Settings -->
+                    <div class="settings-panel">
+                        <h4>Settings</h4>
+                        <div class="settings-grid">
+                            <div class="setting-item">
+                                <label for="leadLayout">Lead Layout</label>
+                                <select id="leadLayout">
+                                    <option value="standard">Standard (3x4)</option>
+                                    <option value="cabrera">Cabrera</option>
+                                </select>
+                            </div>
+                            <div class="setting-item">
+                                <label for="gridColor">Grid Color</label>
+                                <select id="gridColor">
+                                    <option value="auto">Auto-detect</option>
+                                    <option value="red">Red</option>
+                                    <option value="pink">Pink</option>
+                                    <option value="brown">Brown</option>
+                                    <option value="green">Green</option>
+                                    <option value="blue">Blue</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Preview Section -->
+            <section class="preview-section" id="previewSection" style="display: none;">
+                <div class="preview-header">
+                    <h3>Image Preview</h3>
+                    <button class="btn btn-primary" id="processBtn">
+                        <span class="btn-text">Digitize ECG</span>
+                        <span class="btn-loading" style="display: none;">
+                            <svg class="spinner" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="30 70"/>
+                            </svg>
+                            Processing...
+                        </span>
+                    </button>
+                </div>
+                <div class="preview-image-container">
+                    <img id="previewImage" src="" alt="ECG Preview">
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-header">
+                    <h3>Digitization Results</h3>
+                    <div class="results-actions">
+                        <button class="btn btn-secondary" id="downloadCsvBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Download CSV
+                        </button>
+                        <button class="btn btn-secondary" id="downloadVizBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            Download Visualization
+                        </button>
+                        <button class="btn btn-outline" id="newImageBtn">
+                            Process New Image
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metadata -->
+                <div class="results-metadata" id="metadata">
+                    <!-- Populated by JavaScript -->
+                </div>
+
+                <!-- Tabs -->
+                <div class="results-tabs">
+                    <button class="tab-btn active" data-tab="visualization">Visualization</button>
+                    <button class="tab-btn" data-tab="signals">Signal Data</button>
+                    <button class="tab-btn" data-tab="chart">Interactive Chart</button>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="tab-content">
+                    <div class="tab-pane active" id="visualizationTab">
+                        <div class="visualization-container">
+                            <img id="visualizationImage" src="" alt="ECG Visualization">
+                        </div>
+                    </div>
+
+                    <div class="tab-pane" id="signalsTab">
+                        <div class="signals-table-container">
+                            <table class="signals-table" id="signalsTable">
+                                <thead>
+                                    <tr id="signalsHeader"></tr>
+                                </thead>
+                                <tbody id="signalsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane" id="chartTab">
+                        <div class="chart-controls">
+                            <label>
+                                <input type="checkbox" id="showAllLeads" checked>
+                                Show all leads
+                            </label>
+                            <div class="lead-checkboxes" id="leadCheckboxes"></div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="signalChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Error Display -->
+            <div class="error-toast" id="errorToast" style="display: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <span id="errorMessage"></span>
+                <button class="close-toast" onclick="hideError()">×</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Based on <a href="https://github.com/Ahus-AIM/Open-ECG-Digitizer" target="_blank">Open-ECG-Digitizer</a> |
+               Part of <a href="https://github.com/alphanumericslab/ecg-image-kit" target="_blank">ECG-Image-Kit</a></p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
